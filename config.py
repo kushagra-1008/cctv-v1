@@ -11,9 +11,20 @@ IP = "192.168.1.6"
 # ==========================================
 
 CAMERAS = {
-    "Main Gate": 101,
-    "Living Room": 201,
-    "Staircase": 601,
+    "Living Room": {
+        "channel": 201,
+        "classes": [0]
+    },
+
+    "Staircase": {
+        "channel": 601,
+        "classes": [0]
+    },
+
+    "Main Gate": {
+        "channel": 101,
+        "classes": [0, 2, 3]
+    }
 }
 
 # ==========================================
