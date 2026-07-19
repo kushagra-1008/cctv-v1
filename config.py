@@ -22,7 +22,7 @@ CAMERAS = {
     },
 
     "Main Gate": {
-        "channel": 101,
+        "channel": 501,
         "classes": [0, 2, 3]
     }
 }

@@ -50,7 +50,6 @@ class TelegramCommands:
 
                     chat_id = message["chat"]["id"]
 
-                    # Ignore all chats except your security group
                     if chat_id != GROUP_ID:
                         continue
 
@@ -60,25 +59,18 @@ class TelegramCommands:
 
             except Exception as e:
 
-                print("Telegram Error:", e)
+                print(e)
                 time.sleep(2)
 
     def reply(self, chat_id, text):
 
-        try:
-
-            requests.post(
-                f"{self.url}/sendMessage",
-                data={
-                    "chat_id": chat_id,
-                    "text": text
-                },
-                timeout=10
-            )
-
-        except Exception as e:
-
-            print("Reply Error:", e)
+        requests.post(
+            f"{self.url}/sendMessage",
+            data={
+                "chat_id": chat_id,
+                "text": text
+            }
+        )
 
     def handle(self, chat_id, text):
 
@@ -86,46 +78,79 @@ class TelegramCommands:
 
             self.reply(
                 chat_id,
-                "Available Commands:\n\n"
                 "/arm living\n"
+                "/arm staircase\n"
+                "/arm main\n"
+                "/arm all\n\n"
                 "/disarm living\n"
+                "/disarm staircase\n"
+                "/disarm main\n"
+                "/disarm all\n\n"
                 "/status"
             )
 
-        elif text == "/arm living":
+        elif text.startswith("/arm"):
 
-            self.security.arm()
+            self.arm(chat_id, text)
 
-            self.reply(
-                chat_id,
-                "✅ Living Room Armed"
-            )
+        elif text.startswith("/disarm"):
 
-        elif text == "/disarm living":
-
-            self.security.disarm()
-
-            self.reply(
-                chat_id,
-                "🛑 Living Room Disarmed"
-            )
+            self.disarm(chat_id, text)
 
         elif text == "/status":
 
-            status = (
-                "🟢 Armed"
-                if self.security.is_armed()
-                else "🔴 Disarmed"
-            )
+            status = ""
 
-            self.reply(
-                chat_id,
-                f"Living Room\n{status}"
-            )
+            for name, system in self.security.items():
+
+                state = "🟢 Armed" if system.is_armed() else "🔴 Disarmed"
+
+                status += f"{name.title()} : {state}\n"
+
+            self.reply(chat_id, status)
 
         else:
 
+            self.reply(chat_id, "Unknown Command")
+
+    def arm(self, chat_id, text):
+
+        target = text.split()[1]
+
+        if target == "all":
+
+            for system in self.security.values():
+                system.arm()
+
+            self.reply(chat_id, "✅ All Cameras Armed")
+            return
+
+        if target in self.security:
+
+            self.security[target].arm()
+
             self.reply(
                 chat_id,
-                "❌ Unknown Command\nType /help"
+                f"✅ {target.title()} Armed"
+            )
+
+    def disarm(self, chat_id, text):
+
+        target = text.split()[1]
+
+        if target == "all":
+
+            for system in self.security.values():
+                system.disarm()
+
+            self.reply(chat_id, "🛑 All Cameras Disarmed")
+            return
+
+        if target in self.security:
+
+            self.security[target].disarm()
+
+            self.reply(
+                chat_id,
+                f"🛑 {target.title()} Disarmed"
             )
