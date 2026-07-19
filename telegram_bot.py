@@ -11,20 +11,52 @@ class TelegramBot:
 
         self.url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto"
 
-    def send_alert(self, frame, location):
+    def send_alert(
+        self,
+        frame,
+        location,
+        objects
+    ):
 
         threading.Thread(
             target=self._send,
-            args=(frame.copy(), location),
+            args=(
+                frame.copy(),
+                location,
+                objects.copy()
+            ),
             daemon=True
         ).start()
 
-    def _send(self, frame, location):
+    def _send(
+        self,
+        frame,
+        location,
+        objects
+    ):
 
         success, buffer = cv2.imencode(".jpg", frame)
 
         if not success:
             return
+
+        names = []
+
+        if "person" in objects:
+            names.append("PERSON")
+
+        if "car" in objects:
+            names.append("CAR")
+
+        if "motorcycle" in objects:
+            names.append("MOTORCYCLE")
+
+        caption = (
+            "🚨 "
+            + " + ".join(names)
+            + " DETECTED\n\n"
+            + f"📍 {location}"
+        )
 
         try:
 
@@ -32,9 +64,7 @@ class TelegramBot:
                 self.url,
                 data={
                     "chat_id": GROUP_ID,
-                    "caption":
-                        f"🚨 PERSON DETECTED!\n\n"
-                        f"📍 {location}"
+                    "caption": caption
                 },
                 files={
                     "photo": (

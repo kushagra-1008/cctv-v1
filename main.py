@@ -100,14 +100,15 @@ try:
 
             if now - living_last_detection >= 1 / DETECTION_FPS:
 
-                detected, living_preview = detector.detect(
+                detected,objects, living_preview = detector.detect(
                     frame,
                     CAMERAS["Living Room"]["classes"]
                 )
 
                 security_systems["living"].process(
                     detected,
-                    frame,
+                    objects,
+                    living_preview,
                     "Living Room"
                 )
 
@@ -137,14 +138,15 @@ try:
 
             if now - stair_last_detection >= 1 / DETECTION_FPS:
 
-                detected, stair_preview = detector.detect(
+                detected, objects, stair_preview = detector.detect(
                     frame,
                     CAMERAS["Staircase"]["classes"]
                 )
 
                 security_systems["staircase"].process(
                     detected,
-                    frame,
+                    objects,
+                    stair_preview,
                     "Staircase"
                 )
 
@@ -174,14 +176,15 @@ try:
 
             if now - main_last_detection >= 1 / DETECTION_FPS:
 
-                detected, main_preview = detector.detect(
+                detected, objects, main_preview = detector.detect(
                     frame,
                     CAMERAS["Main Gate"]["classes"]
                 )
 
                 security_systems["main"].process(
                     detected,
-                    frame,
+                    objects,
+                    main_preview,
                     "Main Gate"
                 )
 
