@@ -7,8 +7,14 @@ from config import BOT_TOKEN, GROUP_ID
 
 class TelegramCommands:
 
-    def __init__(self, security):
-
+    def __init__(
+        self,
+        security,
+        cameras,
+        telegram
+    ):
+        self.cameras = cameras
+        self.telegram = telegram
         self.security = security
 
         self.url = f"https://api.telegram.org/bot{BOT_TOKEN}"
@@ -86,6 +92,9 @@ class TelegramCommands:
                 "/disarm staircase\n"
                 "/disarm main\n"
                 "/disarm all\n\n"
+                "/snapshot living\n"
+                "/snapshot staircase\n"
+                "/snapshot main\n\n"
                 "/status"
             )
 
@@ -108,10 +117,52 @@ class TelegramCommands:
                 status += f"{name.title()} : {state}\n"
 
             self.reply(chat_id, status)
-
+            
+        elif text.startswith("/snapshot"):
+            self.snapshot(chat_id, text)
         else:
 
             self.reply(chat_id, "Unknown Command")
+
+    def snapshot(self, chat_id, text):
+
+        parts = text.split()
+
+        if len(parts) != 2:
+
+            self.reply(
+                chat_id,
+                "Usage:\n/snapshot living\n/snapshot staircase\n/snapshot main"
+            )
+            return
+
+        target = parts[1]
+
+        if target not in self.cameras:
+
+            self.reply(chat_id, "Unknown camera")
+            return
+
+        frame = self.cameras[target].get_frame()
+
+        if frame is None:
+
+            self.reply(
+                chat_id,
+                "Camera Offline"
+            )
+            return
+
+        names = {
+            "living": "Living Room",
+            "staircase": "Staircase",
+            "main": "Main Gate"
+        }
+
+        self.telegram.send_snapshot(
+            frame,
+            names[target]
+        )
 
     def arm(self, chat_id, text):
 

@@ -54,7 +54,17 @@ security_systems = {
 # Telegram Commands
 # ==========================================
 
-commands = TelegramCommands(security_systems)
+cameras = {
+    "living": living_camera,
+    "staircase": stair_camera,
+    "main": main_camera
+}
+
+commands = TelegramCommands(
+    security_systems,
+    cameras,
+    telegram
+)
 commands.start()
 
 
