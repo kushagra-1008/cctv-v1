@@ -1,0 +1,46 @@
+import cv2
+import numpy as np
+import requests
+from requests.auth import HTTPDigestAuth
+
+from config import USERNAME, PASSWORD, IP
+
+
+class HikvisionCamera:
+
+    def __init__(self, channel):
+
+        self.channel = channel
+
+        self.url = (
+            f"http://{IP}/ISAPI/Streaming/channels/"
+            f"{channel}/picture"
+        )
+
+        self.session = requests.Session()
+        self.session.auth = HTTPDigestAuth(
+            USERNAME,
+            PASSWORD
+        )
+
+    def get_frame(self):
+
+        try:
+            response = self.session.get(self.url, timeout=3)  
+
+            img = np.frombuffer(
+                response.content,
+                dtype=np.uint8
+            )
+
+            frame = cv2.imdecode(
+                img,
+                cv2.IMREAD_COLOR
+            )
+
+            return frame
+
+        except Exception as e:
+
+            print(f"Camera {self.channel}: {e}")
+            return None
