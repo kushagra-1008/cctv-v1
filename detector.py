@@ -1,7 +1,12 @@
 from ultralytics import YOLO
 import cv2
+import numpy as np
 
-from config import MODEL_PATH
+from config import (
+    MODEL_PATH,
+    SHOW_ROI,
+    MAIN_GATE_ROI
+)
 
 
 CLASS_NAMES = {
@@ -12,9 +17,9 @@ CLASS_NAMES = {
 
 
 COLORS = {
-    0: (0, 255, 0),      # Green
-    2: (255, 0, 0),      # Blue
-    3: (0, 255, 255)     # Yellow
+    0: (0, 255, 0),
+    2: (255, 0, 0),
+    3: (0, 255, 255)
 }
 
 
@@ -24,7 +29,12 @@ class PersonDetector:
 
         self.model = YOLO(MODEL_PATH)
 
-    def detect(self, frame, classes):
+    def detect(
+        self,
+        frame,
+        classes,
+        show_roi=False
+    ):
 
         results = self.model(
             frame,
@@ -34,9 +44,24 @@ class PersonDetector:
 
         annotated = frame.copy()
 
+        if SHOW_ROI and show_roi:
+
+            cv2.polylines(
+                annotated,
+                [np.array(MAIN_GATE_ROI, np.int32)],
+                True,
+                (0, 0, 255),
+                2
+            )
+
         objects = []
 
         boxes = results[0].boxes
+
+        polygon = np.array(
+            MAIN_GATE_ROI,
+            np.int32
+        )
 
         for box in boxes:
 
@@ -46,15 +71,31 @@ class PersonDetector:
             if cls not in CLASS_NAMES:
                 continue
 
-            name = CLASS_NAMES[cls]
-
-            if name not in objects:
-                objects.append(name)
-
             x1, y1, x2, y2 = map(
                 int,
                 box.xyxy[0]
             )
+
+            bottom_center = (
+                (x1 + x2) // 2,
+                y2
+            )
+
+            if SHOW_ROI and show_roi:
+
+                inside = cv2.pointPolygonTest(
+                    polygon,
+                    bottom_center,
+                    False
+                )
+
+                if inside < 0:
+                    continue
+
+            name = CLASS_NAMES[cls]
+
+            if name not in objects:
+                objects.append(name)
 
             color = COLORS[cls]
 
@@ -64,6 +105,14 @@ class PersonDetector:
                 (x2, y2),
                 color,
                 2
+            )
+
+            cv2.circle(
+                annotated,
+                bottom_center,
+                6,
+                (0, 0, 255),
+                -1
             )
 
             confidence = f"{int(conf * 100)}%"

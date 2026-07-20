@@ -1,8 +1,11 @@
 import cv2
 import time
-
 from telegram_commands import TelegramCommands
-from config import CAMERAS, DETECTION_FPS, SHOW_WINDOW
+from config import (
+    CAMERAS,
+    DETECTION_FPS,
+    SHOW_WINDOW,
+)
 from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
@@ -188,7 +191,8 @@ try:
 
                 detected, objects, main_preview = detector.detect(
                     frame,
-                    CAMERAS["Main Gate"]["classes"]
+                    CAMERAS["Main Gate"]["classes"],
+                    show_roi=True
                 )
 
                 security_systems["main"].process(
