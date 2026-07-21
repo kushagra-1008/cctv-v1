@@ -1,7 +1,7 @@
 from ultralytics import YOLO
 import cv2
 import numpy as np
-
+import torch
 from config import (
     MODEL_PATH,
     SHOW_ROI,
@@ -24,6 +24,9 @@ class PersonDetector:
     def __init__(self):
 
         self.model = YOLO(MODEL_PATH)
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model.to(device)
+        print(f"YOLO running on: {device.upper()}")
 
     def detect(
         self,
