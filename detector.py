@@ -10,16 +10,12 @@ from config import (
 
 
 CLASS_NAMES = {
-    0: "person",
-    2: "car",
-    3: "motorcycle"
+    0: "person"
 }
 
 
 COLORS = {
-    0: (0, 255, 0),
-    2: (255, 0, 0),
-    3: (0, 255, 255)
+    0: (0, 255, 0)
 }
 
 

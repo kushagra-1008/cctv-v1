@@ -22,8 +22,8 @@ CAMERAS = {
     },
 
     "Main Gate": {
-        "channel": 101,
-        "classes": [0, 2, 3]
+        "channel": 401,
+        "classes": [0]
     }
 }
 
@@ -56,12 +56,12 @@ SHOW_WINDOW = False
 # Main Gate ROI
 # ==========================================
 
-SHOW_ROI = False
+SHOW_ROI = True
 
 MAIN_GATE_ROI = [
-    (0, 250),
-    (300, 180),
-    (300, 20),
-    (700, 650),
-    (0, 720)
+    (10, 350),
+    (220, 140),
+    (550, 200),
+    (500, 680),
+    (10, 700)
 ]
