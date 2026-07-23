@@ -1,0 +1,6 @@
+2026-07-23 18:42:50 | INFO    | Telegram Command Listener Started
+2026-07-23 18:42:59 | INFO    | Stopping...
+2026-07-23 18:43:10 | INFO    | Telegram Command Listener Started
+2026-07-23 18:45:34 | ALERT   | FIRST ALERT (Main Gate)
+2026-07-23 18:45:39 | INFO    | REMINDER (Main Gate)
+2026-07-23 18:45:44 | SUCCESS | Rearmed (Main Gate)

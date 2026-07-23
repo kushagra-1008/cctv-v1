@@ -2,7 +2,7 @@ import cv2
 import numpy as np
 import requests
 from requests.auth import HTTPDigestAuth
-
+from logger import logger
 from config import USERNAME, PASSWORD, IP
 
 
@@ -42,5 +42,5 @@ class HikvisionCamera:
 
         except Exception as e:
 
-            print(f"Camera {self.channel}: {e}")
+            logger.error(f"Camera {self.channel}: {e}")
             return None

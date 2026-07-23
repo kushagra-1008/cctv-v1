@@ -1,5 +1,5 @@
 import time
-
+from logger import logger
 from config import (
     ALERT_INTERVAL,
     ABSENCE_TIMEOUT,
@@ -59,7 +59,7 @@ class SecuritySystem:
                     objects
                 )
 
-                print(f"🚨 FIRST ALERT ({location})")
+                logger.alert(f"FIRST ALERT ({location})")
 
             # Reminder
             elif (
@@ -75,7 +75,7 @@ class SecuritySystem:
                     objects
                 )
 
-                print(f"📨 REMINDER ({location})")
+                logger.info(f"REMINDER ({location})")
 
         # ==========================
         # NOTHING DETECTED
@@ -92,7 +92,7 @@ class SecuritySystem:
 
                 self.person_present = False
 
-                print(f"✅ Rearmed ({location})")
+                logger.success(f"Rearmed ({location})")
 
     def arm(self):
 

@@ -10,7 +10,7 @@ from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
 from security_system import SecuritySystem
-
+from logger import logger
 
 # ==========================================
 # Cameras
@@ -139,7 +139,7 @@ try:
 
         else:
 
-            print("Living Room Offline")
+            logger.error("Living Room Offline")
 
         # ==================================
         # Staircase
@@ -177,7 +177,7 @@ try:
 
         else:
 
-            print("Staircase Offline")
+            logger.error("Staircase Offline")
 
         # ==================================
         # Main Gate
@@ -216,7 +216,7 @@ try:
 
         else:
 
-            print("Main Gate Offline")
+            logger.error("Main Gate Offline")
 
         if SHOW_WINDOW:
 
@@ -225,7 +225,7 @@ try:
 
 except KeyboardInterrupt:
 
-    print("\nStopping...")
+    logger.info("Stopping...")
 
 finally:
 

@@ -1,7 +1,7 @@
 import requests
 import threading
 import time
-
+from logger import logger
 from config import BOT_TOKEN, GROUP_ID
 
 
@@ -30,7 +30,7 @@ class TelegramCommands:
 
     def listen(self):
 
-        print("Telegram Command Listener Started")
+        logger.info("Telegram Command Listener Started")
 
         while True:
 
@@ -65,7 +65,7 @@ class TelegramCommands:
 
             except Exception as e:
 
-                print(e)
+                logger.error(f"Telegram Listener: {e}")
                 time.sleep(2)
 
     def reply(self, chat_id, text):
@@ -87,14 +87,15 @@ class TelegramCommands:
                 "/arm living\n"
                 "/arm staircase\n"
                 "/arm main\n"
-                "/arm all\n\n"
+                "/arm (all)\n\n"
                 "/disarm living\n"
                 "/disarm staircase\n"
                 "/disarm main\n"
-                "/disarm all\n\n"
+                "/disarm (all)\n\n"
                 "/snapshot living\n"
                 "/snapshot staircase\n"
-                "/snapshot main\n\n"
+                "/snapshot main\n"
+                "/snapshot all\n\n"
                 "/status"
             )
 
@@ -132,15 +133,61 @@ class TelegramCommands:
 
             self.reply(
                 chat_id,
-                "Usage:\n/snapshot living\n/snapshot staircase\n/snapshot main"
+                "Usage:\n"
+                "/snapshot living\n"
+                "/snapshot staircase\n"
+                "/snapshot main\n"
+                "/snapshot all"
             )
             return
 
         target = parts[1]
 
+        # ==========================================
+        # Snapshot All Cameras
+        # ==========================================
+
+        if target == "all":
+
+            names = {
+                "living": "Living Room",
+                "staircase": "Staircase",
+                "main": "Main Gate"
+            }
+
+            sent = 0
+
+            for key, camera in self.cameras.items():
+
+                frame = camera.get_frame()
+
+                if frame is None:
+                    continue
+
+                self.telegram.send_snapshot(
+                    frame,
+                    names[key]
+                )
+
+                sent += 1
+
+            self.reply(
+                chat_id,
+                f"📷 Sending {sent} snapshot(s)..."
+            )
+
+            return
+
+        # ==========================================
+        # Single Camera Snapshot
+        # ==========================================
+
         if target not in self.cameras:
 
-            self.reply(chat_id, "Unknown camera")
+            self.reply(
+                chat_id,
+                "Unknown camera"
+            )
             return
 
         frame = self.cameras[target].get_frame()
@@ -164,9 +211,24 @@ class TelegramCommands:
             names[target]
         )
 
+        self.reply(
+            chat_id,
+            f"📷 Snapshot requested from {names[target]}"
+        )
+        
     def arm(self, chat_id, text):
 
-        target = text.split()[1]
+        parts = text.split()
+
+        if len(parts) == 1:
+
+            for system in self.security.values():
+                system.arm()
+
+            self.reply(chat_id, "✅ All Cameras Armed")
+            return
+
+        target = parts[1]
 
         if target == "all":
 
@@ -185,9 +247,23 @@ class TelegramCommands:
                 f"✅ {target.title()} Armed"
             )
 
+        else:
+           self.reply(chat_id, "Unknown camera")
+           
+           
     def disarm(self, chat_id, text):
 
-        target = text.split()[1]
+        parts = text.split()
+
+        if len(parts) == 1:
+
+            for system in self.security.values():
+                system.disarm()
+
+            self.reply(chat_id, "🛑 All Cameras Disarmed")
+            return
+
+        target = parts[1]
 
         if target == "all":
 
@@ -205,3 +281,7 @@ class TelegramCommands:
                 chat_id,
                 f"🛑 {target.title()} Disarmed"
             )
+
+        else:
+
+            self.reply(chat_id, "Unknown camera")

@@ -1,7 +1,7 @@
 import cv2
 import requests
 import threading
-
+from logger import logger
 from config import BOT_TOKEN, GROUP_ID
 
 
@@ -92,20 +92,9 @@ class TelegramBot:
 
         names = []
 
-        if "person" in objects:
-            names.append("PERSON")
-
-        if "car" in objects:
-            names.append("CAR")
-
-        if "motorcycle" in objects:
-            names.append("MOTORCYCLE")
-
         caption = (
-            "🚨 "
-            + " + ".join(names)
-            + " DETECTED\n\n"
-            + f"📍 {location}"
+            "🚨 PERSON DETECTED\n\n"
+            f"📍 {location}"
         )
 
         try:
@@ -128,4 +117,4 @@ class TelegramBot:
 
         except Exception as e:
 
-            print(e)
+            logger.error(f"Telegram: {e}")
