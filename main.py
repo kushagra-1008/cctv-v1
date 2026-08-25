@@ -6,11 +6,26 @@ from config import (
     DETECTION_FPS,
     SHOW_WINDOW,
 )
+import threading
+from telegram_webhook import start_webhook
 from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
 from security_system import SecuritySystem
 from logger import logger
+
+
+def camera_worker(camera, name, frames):
+
+    while True:
+
+        frame = camera.get_frame()
+
+        if frame is not None:
+            frames[name] = frame
+
+        else:
+            time.sleep(1)
 
 # ==========================================
 # Cameras
@@ -27,6 +42,33 @@ stair_camera = HikvisionCamera(
 main_camera = HikvisionCamera(
     CAMERAS["Main Gate"]["channel"]
 )
+
+
+frames = {
+    "living": None,
+    "staircase": None,
+    "main": None
+}
+
+threading.Thread(
+    target=camera_worker,
+    args=(living_camera, "living", frames),
+    daemon=True
+).start()
+
+threading.Thread(
+    target=camera_worker,
+    args=(stair_camera, "staircase", frames),
+    daemon=True
+).start()
+
+threading.Thread(
+    target=camera_worker,
+    args=(main_camera, "main", frames),
+    daemon=True
+).start()
+
+
 
 # ==========================================
 # AI Detector
@@ -68,7 +110,12 @@ commands = TelegramCommands(
     cameras,
     telegram
 )
-commands.start()
+
+threading.Thread(
+    target=start_webhook,
+    args=(commands,),
+    daemon=True
+).start()
 
 
 # ==========================================
@@ -78,6 +125,12 @@ commands.start()
 living_last_detection = 0
 stair_last_detection = 0
 main_last_detection = 0
+
+last_offline_log = {
+    "living": 0,
+    "staircase": 0,
+    "main": 0
+}
 
 # ==========================================
 # Preview Frames
@@ -107,7 +160,7 @@ try:
         # Living Room
         # ==================================
 
-        frame = living_camera.get_frame()
+        frame = frames["living"]
 
         if frame is not None:
 
@@ -138,14 +191,15 @@ try:
                 )
 
         else:
-
-            logger.error("Living Room Offline")
+            if now - last_offline_log["living"] >= 5:
+                logger.error("Living Room Offline")
+                last_offline_log["living"] = now
 
         # ==================================
         # Staircase
         # ==================================
 
-        frame = stair_camera.get_frame()
+        frame = frames["staircase"]
 
         if frame is not None:
 
@@ -176,14 +230,15 @@ try:
                 )
 
         else:
-
-            logger.error("Staircase Offline")
+            if now - last_offline_log["staircase"] >= 5:
+                logger.error("Staircase Offline")
+                last_offline_log["staircase"] = now
 
         # ==================================
         # Main Gate
         # ==================================
 
-        frame = main_camera.get_frame()
+        frame = frames["main"]
 
         if frame is not None:
 
@@ -215,9 +270,10 @@ try:
                 )
 
         else:
-
-            logger.error("Main Gate Offline")
-
+            if now - last_offline_log["main"] >= 5:
+                logger.error("Main Gate Offline")
+                last_offline_log["main"] = now
+                
         if SHOW_WINDOW:
 
             if cv2.waitKey(1) & 0xFF == ord("q"):

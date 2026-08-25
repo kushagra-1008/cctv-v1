@@ -33,6 +33,7 @@ CAMERAS = {
 
 BOT_TOKEN = "8667410997:AAFaHZJXRIqo3yPoi9Qxi725uJzjsc3os08"
 GROUP_ID = -5404443843
+TELEGRAM_WEBHOOK_SECRET = "cctv_webhook_7f92Kx91mQ4pL8z"
 
 # ==========================================
 # Detection

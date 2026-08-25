@@ -6,6 +6,8 @@ from config import (
     DETECTION_FPS,
     SHOW_WINDOW,
 )
+import threading
+from telegram_webhook import start_webhook
 from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
@@ -56,7 +58,12 @@ commands = TelegramCommands(
     cameras,
     telegram
 )
-commands.start()
+
+threading.Thread(
+    target=start_webhook,
+    args=(commands,),
+    daemon=True
+).start()
 
 
 # ==========================================

@@ -70,14 +70,21 @@ class TelegramCommands:
 
     def reply(self, chat_id, text):
 
-        requests.post(
-            f"{self.url}/sendMessage",
-            data={
-                "chat_id": chat_id,
-                "text": text
-            }
-        )
+        try:
 
+            requests.post(
+                f"{self.url}/sendMessage",
+                data={
+                    "chat_id": chat_id,
+                    "text": text
+                },
+                timeout=10
+            )
+
+        except Exception as e:
+
+            logger.error(f"Telegram Reply: {e}")
+            
     def handle(self, chat_id, text):
 
         if text == "/help":
