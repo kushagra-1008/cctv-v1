@@ -33,7 +33,7 @@ CAMERAS = {
 
 BOT_TOKEN = "8667410997:AAFaHZJXRIqo3yPoi9Qxi725uJzjsc3os08"
 GROUP_ID = -5404443843
-TELEGRAM_WEBHOOK_SECRET = "cctv_webhook_7f92Kx91mQ4pL8z"
+
 
 # ==========================================
 # Detection
@@ -43,7 +43,7 @@ MODEL_PATH = "models/yolo11n.pt"
 
 ALERT_INTERVAL = 5
 ABSENCE_TIMEOUT = 3
-CONFIRM_FRAMES = 1
+CONFIRM_FRAMES = 2
 
 DETECTION_FPS = 3
 

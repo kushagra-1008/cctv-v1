@@ -5579,3 +5579,65 @@
 2026-08-26 01:29:05 | ERROR   | Staircase Offline
 2026-08-26 01:29:05 | ERROR   | Main Gate Offline
 2026-08-26 01:29:06 | INFO    | Stopping...
+2026-08-26 19:56:15 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 19:56:22 | SUCCESS | Rearmed (Living Room)
+2026-08-26 19:56:43 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 19:56:48 | INFO    | REMINDER (Living Room)
+2026-08-26 19:56:53 | INFO    | REMINDER (Living Room)
+2026-08-26 19:56:58 | INFO    | REMINDER (Living Room)
+2026-08-26 19:57:03 | INFO    | REMINDER (Living Room)
+2026-08-26 19:57:08 | INFO    | REMINDER (Living Room)
+2026-08-26 19:57:13 | INFO    | REMINDER (Living Room)
+2026-08-26 19:57:18 | INFO    | REMINDER (Living Room)
+2026-08-26 19:57:24 | SUCCESS | Rearmed (Living Room)
+2026-08-26 19:57:24 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:02:24 | INFO    | Stopping...
+2026-08-26 20:02:55 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:03:00 | INFO    | REMINDER (Living Room)
+2026-08-26 20:03:05 | INFO    | REMINDER (Living Room)
+2026-08-26 20:03:10 | INFO    | REMINDER (Living Room)
+2026-08-26 20:03:15 | INFO    | REMINDER (Living Room)
+2026-08-26 20:04:52 | INFO    | Stopping...
+2026-08-26 20:04:59 | ERROR   | Camera 2000: 500 Server Error: Internal Server Error for url: http://192.168.1.6/ISAPI/Streaming/channels/2000/picture
+2026-08-26 20:04:59 | ERROR   | Living Room Offline
+2026-08-26 20:05:00 | ERROR   | Camera 2000: 500 Server Error: Internal Server Error for url: http://192.168.1.6/ISAPI/Streaming/channels/2000/picture
+2026-08-26 20:05:01 | ERROR   | Camera 2000: 500 Server Error: Internal Server Error for url: http://192.168.1.6/ISAPI/Streaming/channels/2000/picture
+2026-08-26 20:05:02 | ERROR   | Camera 2000: 500 Server Error: Internal Server Error for url: http://192.168.1.6/ISAPI/Streaming/channels/2000/picture
+2026-08-26 20:05:03 | ERROR   | Camera 2000: 500 Server Error: Internal Server Error for url: http://192.168.1.6/ISAPI/Streaming/channels/2000/picture
+2026-08-26 20:05:04 | INFO    | Stopping...
+2026-08-26 20:07:38 | INFO    | Stopping...
+2026-08-26 20:07:47 | ERROR   | Living Room Offline
+2026-08-26 20:07:50 | ERROR   | Main Gate Offline
+2026-08-26 20:07:52 | ERROR   | Main Gate Offline
+2026-08-26 20:07:52 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:07:57 | SUCCESS | Rearmed (Living Room)
+2026-08-26 20:07:57 | ERROR   | Main Gate Offline
+2026-08-26 20:07:58 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:08:00 | INFO    | Stopping...
+2026-08-26 20:13:21 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:13:27 | INFO    | REMINDER (Living Room)
+2026-08-26 20:13:32 | INFO    | REMINDER (Living Room)
+2026-08-26 20:14:07 | INFO    | Stopping...
+2026-08-26 20:25:19 | ERROR   | Main Gate Offline
+2026-08-26 20:25:21 | ERROR   | Main Gate Offline
+2026-08-26 20:25:26 | ERROR   | Main Gate Offline
+2026-08-26 20:25:28 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:25:31 | ERROR   | Main Gate Offline
+2026-08-26 20:25:33 | INFO    | REMINDER (Living Room)
+2026-08-26 20:25:36 | ERROR   | Main Gate Offline
+2026-08-26 20:25:41 | ERROR   | Main Gate Offline
+2026-08-26 20:25:43 | INFO    | Stopping...
+2026-08-26 20:36:08 | INFO    | Stopping...
+2026-08-26 20:52:19 | INFO    | Stopping...
+2026-08-26 20:56:40 | INFO    | Telegram Command Listener Started
+2026-08-26 20:56:53 | ALERT   | FIRST ALERT (Living Room)
+2026-08-26 20:56:58 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:03 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:08 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:13 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:18 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:23 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:28 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:33 | INFO    | REMINDER (Living Room)
+2026-08-26 20:57:38 | INFO    | REMINDER (Living Room)
+2026-08-26 21:13:42 | INFO    | Stopping...

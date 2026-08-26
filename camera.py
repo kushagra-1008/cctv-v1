@@ -26,7 +26,13 @@ class HikvisionCamera:
     def get_frame(self):
 
         try:
-            response = self.session.get(self.url, timeout=3)  
+
+            response = self.session.get(
+                self.url,
+                timeout=3
+            )
+
+            response.raise_for_status()
 
             img = np.frombuffer(
                 response.content,
@@ -42,5 +48,8 @@ class HikvisionCamera:
 
         except Exception as e:
 
-            logger.error(f"Camera {self.channel}: {e}")
+            logger.error(
+                f"Camera {self.channel}: {e}"
+            )
+
             return None

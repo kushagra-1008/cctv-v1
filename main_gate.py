@@ -1,82 +1,70 @@
 import cv2
 import time
-from telegram_commands import TelegramCommands
-from config import (
-    CAMERAS,
-    DETECTION_FPS,
-    SHOW_WINDOW,
-)
 import threading
-from telegram_webhook import start_webhook
+
+from telegram_commands import TelegramCommands
+from config import CAMERAS, DETECTION_FPS, SHOW_WINDOW
 from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
 from security_system import SecuritySystem
 from logger import logger
 
-# ==========================================
-# Cameras
-# ==========================================
+
+FRAME_TIMEOUT = 5
+
+
+def camera_worker(camera, frames):
+    while True:
+        frame = camera.get_frame()
+
+        if frame is not None:
+            frames["main"] = {
+                "frame": frame,
+                "timestamp": time.time()
+            }
+        else:
+            time.sleep(1)
+
 
 main_camera = HikvisionCamera(
     CAMERAS["Main Gate"]["channel"]
 )
 
-# ==========================================
-# AI Detector
-# ==========================================
+frames = {
+    "main": None
+}
+
+threading.Thread(
+    target=camera_worker,
+    args=(main_camera, frames),
+    daemon=True
+).start()
 
 detector = PersonDetector()
 
-
-# ==========================================
-# Telegram
-# ==========================================
-
 telegram = TelegramBot()
 
-
-# ==========================================
-# Security Systems
-# ==========================================
-
-security_systems = {
+security = {
     "main": SecuritySystem(telegram)
 }
-
-
-# ==========================================
-# Telegram Commands
-# ==========================================
 
 cameras = {
     "main": main_camera
 }
 
 commands = TelegramCommands(
-    security_systems,
+    security,
     cameras,
-    telegram
+    telegram,
+    frames
 )
 
-threading.Thread(
-    target=start_webhook,
-    args=(commands,),
-    daemon=True
-).start()
+commands.start()
 
-
-# ==========================================
-# Detection Timers
-# ==========================================
-
-main_last_detection = 0
-
-# ==========================================
-# Preview Frames
-# ==========================================
-
-main_preview = None
+last_detection = 0
+last_offline_log = 0
+preview = None
 
 print("\n======================================")
 print(" HOME SECURITY SYSTEM")
@@ -87,58 +75,65 @@ print("Waiting for commands...\n")
 
 
 try:
-
     while True:
 
         now = time.time()
+        data = frames["main"]
 
-        # ==================================
-        # Main Gate
-        # ==================================
+        if (
+            data is not None
+            and now - data["timestamp"] <= FRAME_TIMEOUT
+        ):
 
-        frame = main_camera.get_frame()
+            frame = data["frame"]
 
-        if frame is not None:
+            if now - last_detection >= 1 / DETECTION_FPS:
 
-            if now - main_last_detection >= 1 / DETECTION_FPS:
-
-                detected, objects, main_preview = detector.detect(
+                detected, objects, preview = detector.detect(
                     frame,
                     CAMERAS["Main Gate"]["classes"],
                     show_roi=True
                 )
 
-                security_systems["main"].process(
+                security["main"].process(
                     detected,
                     objects,
-                    main_preview,
+                    preview,
                     "Main Gate"
                 )
 
-                main_last_detection = now
+                last_detection = now
 
             if SHOW_WINDOW:
 
-                if main_preview is None:
-                    main_preview = frame
+                if preview is None:
+                    preview = frame
 
                 cv2.imshow(
                     "Main Gate",
-                    main_preview
+                    preview
                 )
 
         else:
 
-            logger.error("Main Gate Offline")
+            if now - last_offline_log >= 5:
+
+                logger.error(
+                    "Main Gate Offline"
+                )
+
+                last_offline_log = now
 
         if SHOW_WINDOW:
 
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
+
 except KeyboardInterrupt:
 
     logger.info("Stopping...")
+
 
 finally:
 

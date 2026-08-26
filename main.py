@@ -1,19 +1,30 @@
 import cv2
 import time
+import threading
+
 from telegram_commands import TelegramCommands
 from config import (
     CAMERAS,
     DETECTION_FPS,
     SHOW_WINDOW,
 )
-import threading
-from telegram_webhook import start_webhook
 from camera import HikvisionCamera
 from detector import PersonDetector
 from telegram_bot import TelegramBot
 from security_system import SecuritySystem
 from logger import logger
 
+
+# ==========================================
+# Camera Configuration
+# ==========================================
+
+FRAME_TIMEOUT = 5
+
+
+# ==========================================
+# Camera Worker
+# ==========================================
 
 def camera_worker(camera, name, frames):
 
@@ -22,10 +33,16 @@ def camera_worker(camera, name, frames):
         frame = camera.get_frame()
 
         if frame is not None:
-            frames[name] = frame
+
+            frames[name] = {
+                "frame": frame,
+                "timestamp": time.time()
+            }
 
         else:
+
             time.sleep(1)
+
 
 # ==========================================
 # Cameras
@@ -44,11 +61,16 @@ main_camera = HikvisionCamera(
 )
 
 
+# ==========================================
+# Camera Frames
+# ==========================================
+
 frames = {
     "living": None,
     "staircase": None,
     "main": None
 }
+
 
 threading.Thread(
     target=camera_worker,
@@ -67,7 +89,6 @@ threading.Thread(
     args=(main_camera, "main", frames),
     daemon=True
 ).start()
-
 
 
 # ==========================================
@@ -108,14 +129,11 @@ cameras = {
 commands = TelegramCommands(
     security_systems,
     cameras,
-    telegram
+    telegram,
+    frames
 )
 
-threading.Thread(
-    target=start_webhook,
-    args=(commands,),
-    daemon=True
-).start()
+commands.start()
 
 
 # ==========================================
@@ -126,11 +144,17 @@ living_last_detection = 0
 stair_last_detection = 0
 main_last_detection = 0
 
+
+# ==========================================
+# Offline Log Timers
+# ==========================================
+
 last_offline_log = {
     "living": 0,
     "staircase": 0,
     "main": 0
 }
+
 
 # ==========================================
 # Preview Frames
@@ -139,6 +163,7 @@ last_offline_log = {
 living_preview = None
 stair_preview = None
 main_preview = None
+
 
 print("\n======================================")
 print(" HOME SECURITY SYSTEM")
@@ -160,13 +185,18 @@ try:
         # Living Room
         # ==================================
 
-        frame = frames["living"]
+        data = frames["living"]
 
-        if frame is not None:
+        if (
+            data is not None
+            and now - data["timestamp"] <= FRAME_TIMEOUT
+        ):
+
+            frame = data["frame"]
 
             if now - living_last_detection >= 1 / DETECTION_FPS:
 
-                detected,objects, living_preview = detector.detect(
+                detected, objects, living_preview = detector.detect(
                     frame,
                     CAMERAS["Living Room"]["classes"]
                 )
@@ -191,17 +221,28 @@ try:
                 )
 
         else:
+
             if now - last_offline_log["living"] >= 5:
-                logger.error("Living Room Offline")
+
+                logger.error(
+                    "Living Room Offline"
+                )
+
                 last_offline_log["living"] = now
+
 
         # ==================================
         # Staircase
         # ==================================
 
-        frame = frames["staircase"]
+        data = frames["staircase"]
 
-        if frame is not None:
+        if (
+            data is not None
+            and now - data["timestamp"] <= FRAME_TIMEOUT
+        ):
+
+            frame = data["frame"]
 
             if now - stair_last_detection >= 1 / DETECTION_FPS:
 
@@ -230,17 +271,28 @@ try:
                 )
 
         else:
+
             if now - last_offline_log["staircase"] >= 5:
-                logger.error("Staircase Offline")
+
+                logger.error(
+                    "Staircase Offline"
+                )
+
                 last_offline_log["staircase"] = now
+
 
         # ==================================
         # Main Gate
         # ==================================
 
-        frame = frames["main"]
+        data = frames["main"]
 
-        if frame is not None:
+        if (
+            data is not None
+            and now - data["timestamp"] <= FRAME_TIMEOUT
+        ):
+
+            frame = data["frame"]
 
             if now - main_last_detection >= 1 / DETECTION_FPS:
 
@@ -270,18 +322,30 @@ try:
                 )
 
         else:
+
             if now - last_offline_log["main"] >= 5:
-                logger.error("Main Gate Offline")
+
+                logger.error(
+                    "Main Gate Offline"
+                )
+
                 last_offline_log["main"] = now
-                
+
+
+        # ==================================
+        # OpenCV
+        # ==================================
+
         if SHOW_WINDOW:
 
             if cv2.waitKey(1) & 0xFF == ord("q"):
                 break
 
+
 except KeyboardInterrupt:
 
     logger.info("Stopping...")
+
 
 finally:
 
