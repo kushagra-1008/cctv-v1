@@ -1,15 +1,20 @@
 import json
 import secrets
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse
+
+import cv2
 
 from config import CONTROL_API_HOST, CONTROL_API_KEY, CONTROL_API_PORT
 from logger import logger
 
 
 class ControlAPI:
-    def __init__(self, security_systems):
+    def __init__(self, security_systems, frames):
         self.security_systems = security_systems
+        self.frames = frames
         api = self
 
         class Handler(BaseHTTPRequestHandler):
@@ -21,12 +26,18 @@ class ControlAPI:
                 self.end_headers()
                 self.wfile.write(body)
 
+            def _authorized(self):
+                supplied_key = self.headers.get("X-API-Key", "")
+                return secrets.compare_digest(supplied_key, CONTROL_API_KEY)
+
             def do_GET(self):
-                if self.path == "/health":
+                path = urlparse(self.path).path
+
+                if path == "/health":
                     self._respond(200, {"ok": True, "service": "cctv-control-api"})
                     return
 
-                if self.path == "/state":
+                if path == "/state":
                     self._respond(200, {
                         "ok": True,
                         "cameras": {
@@ -36,6 +47,43 @@ class ControlAPI:
                     })
                     return
 
+                if path.startswith("/snapshot/"):
+                    if not self._authorized():
+                        self._respond(401, {"ok": False, "error": "unauthorized"})
+                        return
+
+                    camera_key = path.rsplit("/", 1)[-1]
+                    if camera_key not in api.frames:
+                        self._respond(404, {"ok": False, "error": "unknown_camera"})
+                        return
+
+                    frame_data = api.frames.get(camera_key)
+                    if not frame_data or frame_data.get("frame") is None:
+                        self._respond(503, {"ok": False, "error": "frame_unavailable"})
+                        return
+
+                    if time.time() - frame_data.get("timestamp", 0) > 5:
+                        self._respond(503, {"ok": False, "error": "stale_frame"})
+                        return
+
+                    success, encoded = cv2.imencode(".jpg", frame_data["frame"])
+                    if not success:
+                        self._respond(500, {"ok": False, "error": "jpeg_encode_failed"})
+                        return
+
+                    image = encoded.tobytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/jpeg")
+                    self.send_header("Content-Length", str(len(image)))
+                    self.send_header(
+                        "Content-Disposition",
+                        f'inline; filename="{camera_key}.jpg"',
+                    )
+                    self.end_headers()
+                    self.wfile.write(image)
+                    logger.info(f"Control API: snapshot requested ({camera_key})")
+                    return
+
                 self._respond(404, {"ok": False, "error": "not_found"})
 
             def do_POST(self):
@@ -43,8 +91,7 @@ class ControlAPI:
                     self._respond(404, {"ok": False, "error": "not_found"})
                     return
 
-                supplied_key = self.headers.get("X-API-Key", "")
-                if not secrets.compare_digest(supplied_key, CONTROL_API_KEY):
+                if not self._authorized():
                     self._respond(401, {"ok": False, "error": "unauthorized"})
                     return
 
@@ -87,7 +134,6 @@ class ControlAPI:
                     self._respond(400, {"ok": False, "error": str(exc)})
 
             def log_message(self, fmt, *args):
-                # Use the project logger instead of the HTTP server's stderr output.
                 logger.info("Control API: " + (fmt % args))
 
         self.server = ThreadingHTTPServer(
