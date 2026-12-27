@@ -175,7 +175,7 @@ print("Living Room  : Ready")
 print("Staircase    : Ready")
 print("n8n Bridge   : Ready")
 print("Control API  : Ready")
-print("Waiting for commands...\n")
+print("Monitoring cameras...\n")
 
 
 try:
