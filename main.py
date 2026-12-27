@@ -50,7 +50,7 @@ def get_detection_interval(camera_key, security_systems):
     security_system = security_systems[camera_key]
 
     # Once a person is detected, keep sampling at 2 FPS.
-    if security_system.person_present:
+    if security_system.is_person_present():
         fps = CANDIDATE_DETECTION_FPS
 
     # No person candidate: use low-frequency idle sampling.
@@ -183,6 +183,11 @@ try:
     while True:
 
         now = time.time()
+
+        # Expire each camera's presence cycle even if its frame feed is stale.
+        security_systems["living"].check_absence("Living Room")
+        security_systems["staircase"].check_absence("Staircase")
+        security_systems["main"].check_absence("Main Gate")
 
         # ==================================
         # Living Room
