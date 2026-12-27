@@ -2,7 +2,6 @@ import cv2
 import time
 import threading
 
-from telegram_commands import TelegramCommands
 from config import (
     CAMERAS,
     IDLE_DETECTION_FPS,
@@ -11,7 +10,8 @@ from config import (
 )
 from camera import HikvisionCamera
 from detector import PersonDetector
-from telegram_bot import TelegramBot
+from n8n_bridge import CameraEventSender
+from control_api import ControlAPI
 from security_system import SecuritySystem
 from logger import logger
 
@@ -50,7 +50,7 @@ def get_detection_interval(camera_key, security_systems):
     security_system = security_systems[camera_key]
 
     # Once a person is detected, keep sampling at 2 FPS.
-    if security_system.consecutive_person_frames > 0:
+    if security_system.person_present:
         fps = CANDIDATE_DETECTION_FPS
 
     # No person candidate: use low-frequency idle sampling.
@@ -114,44 +114,31 @@ detector = PersonDetector()
 
 
 # ==========================================
-# Telegram
+# n8n Event Bridge and Security Systems
 # ==========================================
 
-telegram = TelegramBot()
+camera_names = {
+    "living": "Living Room",
+    "staircase": "Staircase",
+    "main": "Main Gate",
+}
 
-
-# ==========================================
-# Security Systems
-# ==========================================
+event_senders = {
+    key: CameraEventSender(key, name)
+    for key, name in camera_names.items()
+}
 
 security_systems = {
-    "living": SecuritySystem(telegram),
-    "staircase": SecuritySystem(telegram),
-    "main": SecuritySystem(telegram)
+    key: SecuritySystem(event_senders[key])
+    for key in camera_names
 }
 
-
-# ==========================================
-# Telegram Commands
-# ==========================================
-
-cameras = {
-    "living": living_camera,
-    "staircase": stair_camera,
-    "main": main_camera
-}
-
-commands = TelegramCommands(
-    security_systems,
-    cameras,
-    telegram,
-    frames
-)
-
-commands.start()
+control_api = ControlAPI(security_systems)
+control_api.start()
 
 
 # ==========================================
+
 # Detection Timers
 # ==========================================
 
@@ -186,7 +173,8 @@ print("======================================")
 print("Main Gate    : Ready")
 print("Living Room  : Ready")
 print("Staircase    : Ready")
-print("Telegram     : Ready")
+print("n8n Bridge   : Ready")
+print("Control API  : Ready")
 print("Waiting for commands...\n")
 
 
@@ -363,6 +351,8 @@ except KeyboardInterrupt:
 
 
 finally:
+
+    control_api.stop()
 
     living_camera.session.close()
     stair_camera.session.close()
