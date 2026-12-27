@@ -11,10 +11,12 @@ env/
 # Environment variables / secrets
 .env
 .env.*
+!.env.example
 
 # Logs and runtime data
 logs/
 *.log
+runtime/
 
 # Editors / OS
 .vscode/
