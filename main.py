@@ -6,10 +6,8 @@ from telegram_commands import TelegramCommands
 from config import (
     CAMERAS,
     IDLE_DETECTION_FPS,
-    MOTION_DETECTION_FPS,
+    CANDIDATE_DETECTION_FPS,
     PERSON_DETECTION_FPS,
-    MOTION_ACTIVE_SECONDS,
-    MOTION_MIN_AREA_RATIO,
     SHOW_WINDOW,
 )
 from camera import HikvisionCamera
@@ -30,39 +28,13 @@ FRAME_TIMEOUT = 5
 # Camera Worker
 # ==========================================
 
-def camera_worker(camera, name, frames, motion_state):
-
-    previous_gray = None
+def camera_worker(camera, name, frames):
 
     while True:
 
         frame = camera.get_frame()
 
         if frame is not None:
-
-            # Lightweight motion estimation on a small image; YOLO is not run here.
-            small = cv2.resize(frame, (320, 180))
-            gray = cv2.cvtColor(small, cv2.COLOR_BGR2GRAY)
-            gray = cv2.GaussianBlur(gray, (5, 5), 0)
-
-            if previous_gray is not None:
-
-                difference = cv2.absdiff(previous_gray, gray)
-                _, motion_mask = cv2.threshold(
-                    difference,
-                    25,
-                    255,
-                    cv2.THRESH_BINARY
-                )
-
-                changed_ratio = (
-                    cv2.countNonZero(motion_mask) / motion_mask.size
-                )
-
-                if changed_ratio >= MOTION_MIN_AREA_RATIO:
-                    motion_state[name] = time.time()
-
-            previous_gray = gray
 
             frames[name] = {
                 "frame": frame,
@@ -74,22 +46,23 @@ def camera_worker(camera, name, frames, motion_state):
             time.sleep(1)
 
 
-def get_detection_interval(camera_key, now, motion_state, security_systems):
+def get_detection_interval(camera_key, security_systems):
 
-    # Keep the faster rate while a person is confirmed.
-    if security_systems[camera_key].person_present:
+    security_system = security_systems[camera_key]
+
+    # A confirmed person gets the fastest sampling rate.
+    if security_system.person_present:
         fps = PERSON_DETECTION_FPS
 
-    # Increase sampling briefly after visual motion.
-    elif now - motion_state[camera_key] <= MOTION_ACTIVE_SECONDS:
-        fps = MOTION_DETECTION_FPS
+    # One positive detection is a candidate: check again sooner.
+    elif security_system.consecutive_person_frames > 0:
+        fps = CANDIDATE_DETECTION_FPS
 
-    # Idle cameras only need an occasional check.
+    # No person candidate: use low-frequency idle sampling.
     else:
         fps = IDLE_DETECTION_FPS
 
     return 1.0 / fps
-
 
 # ==========================================
 # Cameras
@@ -118,28 +91,22 @@ frames = {
     "main": None
 }
 
-motion_state = {
-    "living": 0,
-    "staircase": 0,
-    "main": 0
-}
-
 
 threading.Thread(
     target=camera_worker,
-    args=(living_camera, "living", frames, motion_state),
+    args=(living_camera, "living", frames),
     daemon=True
 ).start()
 
 threading.Thread(
     target=camera_worker,
-    args=(stair_camera, "staircase", frames, motion_state),
+    args=(stair_camera, "staircase", frames),
     daemon=True
 ).start()
 
 threading.Thread(
     target=camera_worker,
-    args=(main_camera, "main", frames, motion_state),
+    args=(main_camera, "main", frames),
     daemon=True
 ).start()
 
@@ -247,9 +214,7 @@ try:
 
             frame = data["frame"]
 
-            if now - living_last_detection >= get_detection_interval(
-                "living", now, motion_state, security_systems
-            ):
+            if now - living_last_detection >= get_detection_interval("living", security_systems):
 
                 detected, objects, living_preview = detector.detect(
                     frame,
@@ -299,9 +264,7 @@ try:
 
             frame = data["frame"]
 
-            if now - stair_last_detection >= get_detection_interval(
-                "staircase", now, motion_state, security_systems
-            ):
+            if now - stair_last_detection >= get_detection_interval("staircase", security_systems):
 
                 detected, objects, stair_preview = detector.detect(
                     frame,
@@ -351,9 +314,7 @@ try:
 
             frame = data["frame"]
 
-            if now - main_last_detection >= get_detection_interval(
-                "main", now, motion_state, security_systems
-            ):
+            if now - main_last_detection >= get_detection_interval("main", security_systems):
 
                 detected, objects, main_preview = detector.detect(
                     frame,
