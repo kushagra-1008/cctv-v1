@@ -133,7 +133,7 @@ security_systems = {
     for key in camera_names
 }
 
-control_api = ControlAPI(security_systems)
+control_api = ControlAPI(security_systems, frames)
 control_api.start()
 
 
