@@ -47,8 +47,7 @@ CONFIRM_FRAMES = 2
 
 # Adaptive YOLO sampling rates (per camera)
 IDLE_DETECTION_FPS = 0.5       # One detection every 2 seconds
-CANDIDATE_DETECTION_FPS = 2.0 # Recheck quickly after the first person detection
-PERSON_DETECTION_FPS = 3.0    # Continue faster checks while a person is confirmed
+CANDIDATE_DETECTION_FPS = 2.0 # Use faster checks after a person is detected
 
 # ==========================================
 # Display
