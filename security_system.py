@@ -70,14 +70,22 @@ class SecuritySystem:
         self.next_notification_has_image = True
         logger.success(f"Rearmed ({location}) after {ABSENCE_TIMEOUT}s absence")
 
+    def _clear_presence_state(self):
+        self.person_present = False
+        self.last_alert_time = 0.0
+        self.last_seen_time = 0.0
+        self.next_notification_has_image = True
+
     def arm(self):
         if not self.armed:
+            self._clear_presence_state()
             self.armed = True
-            self._reset_presence("camera")
+            logger.info("Security system armed")
 
     def disarm(self):
         self.armed = False
-        self._reset_presence("camera")
+        self._clear_presence_state()
+        logger.info("Security system disarmed")
 
     def is_armed(self):
         return self.armed
