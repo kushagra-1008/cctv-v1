@@ -7,7 +7,6 @@ from config import (
     CAMERAS,
     IDLE_DETECTION_FPS,
     CANDIDATE_DETECTION_FPS,
-    PERSON_DETECTION_FPS,
     SHOW_WINDOW,
 )
 from camera import HikvisionCamera
@@ -50,12 +49,8 @@ def get_detection_interval(camera_key, security_systems):
 
     security_system = security_systems[camera_key]
 
-    # A confirmed person gets the fastest sampling rate.
-    if security_system.person_present:
-        fps = PERSON_DETECTION_FPS
-
-    # One positive detection is a candidate: check again sooner.
-    elif security_system.consecutive_person_frames > 0:
+    # Once a person is detected, keep sampling at 2 FPS.
+    if security_system.consecutive_person_frames > 0:
         fps = CANDIDATE_DETECTION_FPS
 
     # No person candidate: use low-frequency idle sampling.
