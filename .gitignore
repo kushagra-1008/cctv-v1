@@ -1,7 +1,10 @@
-# Python
+# Python bytecode and caches
 __pycache__/
 *.py[cod]
 *.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
 # Virtual environments
 .venv/
@@ -13,13 +16,22 @@ env/
 .env.*
 !.env.example
 
-# Logs and runtime data
+# Runtime data
 logs/
 *.log
 runtime/
+*.pid
+*.tmp
 
-# Editors / OS
+# Model training / experiment outputs
+runs/
+wandb/
+*.onnx
+*.engine
+
+# Editors / operating systems
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
+desktop.ini
