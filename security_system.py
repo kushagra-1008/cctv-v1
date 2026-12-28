@@ -1,107 +1,102 @@
+import threading
 import time
+
+from config import ALERT_INTERVAL, ABSENCE_TIMEOUT
 from logger import logger
-from config import (
-    ALERT_INTERVAL,
-    ABSENCE_TIMEOUT,
-    CONFIRM_FRAMES,
-)
 
 
 class SecuritySystem:
+    """Maintains independent presence and notification state for one camera."""
 
-    def __init__(self, telegram_bot):
-
-        self.telegram_bot = telegram_bot
-
+    def __init__(self, event_sender):
+        self.event_sender = event_sender
         self.person_present = False
-
-        self.last_alert_time = 0
-        self.last_seen_time = 0
-
-        self.consecutive_person_frames = 0
-
+        self.last_alert_time = 0.0
+        self.last_seen_time = 0.0
+        self.next_notification_has_image = True
         self.armed = False
+        self._lock = threading.RLock()
 
-    def process(
-        self,
-        detected,
-        objects,
-        frame,
-        location
-    ):
+    def process(self, detected, objects, frame, location):
+        with self._lock:
+            if not self.armed:
+                return
 
-        if not self.armed:
-            return
+            now = time.time()
 
-        now = time.time()
+            if detected:
+                self.last_seen_time = now
 
-        # ==========================
-        # OBJECT DETECTED
-        # ==========================
+                if not self.person_present:
+                    self.person_present = True
+                    self.last_alert_time = 0.0
+                    self.next_notification_has_image = True
+                    logger.alert(f"PERSON DETECTED ({location})")
 
-        if detected:
-
-            self.consecutive_person_frames += 1
-            self.last_seen_time = now
-
-            # First Alert
-            if (
-                not self.person_present
-                and self.consecutive_person_frames >= CONFIRM_FRAMES
-            ):
-
-                self.person_present = True
-                self.last_alert_time = now
-
-                self.telegram_bot.send_alert(
-                    frame,
-                    location,
-                    objects
+                due = (
+                    self.last_alert_time == 0.0
+                    or now - self.last_alert_time >= ALERT_INTERVAL
                 )
 
-                logger.alert(f"FIRST ALERT ({location})")
+                if due:
+                    include_image = self.next_notification_has_image
+                    accepted = self.event_sender.publish(
+                        frame=frame,
+                        include_image=include_image,
+                        objects=objects,
+                        detected_at=now,
+                    )
 
-            # Reminder
-            elif (
-                self.person_present
-                and now - self.last_alert_time >= ALERT_INTERVAL
-            ):
+                    # Advance only after this camera's queue accepts the event.
+                    if accepted:
+                        self.last_alert_time = now
+                        self.next_notification_has_image = not include_image
+                        kind = "PHOTO" if include_image else "TEXT"
+                        logger.info(f"{kind} ALERT QUEUED ({location})")
 
-                self.last_alert_time = now
+            else:
+                self._check_absence_locked(now, location)
 
-                self.telegram_bot.send_alert(
-                    frame,
-                    location,
-                    objects
-                )
+    def check_absence(self, location):
+        """Check expiry even when a camera has no fresh frame."""
+        with self._lock:
+            if self.armed:
+                self._check_absence_locked(time.time(), location)
 
-                logger.info(f"REMINDER ({location})")
+    def _check_absence_locked(self, now, location):
+        if self.person_present and now - self.last_seen_time >= ABSENCE_TIMEOUT:
+            self._reset_presence(location)
 
-        # ==========================
-        # NOTHING DETECTED
-        # ==========================
+    def _reset_presence(self, location):
+        self.person_present = False
+        self.last_alert_time = 0.0
+        self.last_seen_time = 0.0
+        self.next_notification_has_image = True
+        logger.success(f"Rearmed ({location}) after {ABSENCE_TIMEOUT}s absence")
 
-        else:
-
-            self.consecutive_person_frames = 0
-
-            if (
-                self.person_present
-                and now - self.last_seen_time >= ABSENCE_TIMEOUT
-            ):
-
-                self.person_present = False
-
-                logger.success(f"Rearmed ({location})")
+    def _clear_presence_state(self):
+        self.person_present = False
+        self.last_alert_time = 0.0
+        self.last_seen_time = 0.0
+        self.next_notification_has_image = True
 
     def arm(self):
-
-        self.armed = True
+        with self._lock:
+            if not self.armed:
+                self._clear_presence_state()
+                self.armed = True
+                logger.info("Security system armed")
 
     def disarm(self):
-
-        self.armed = False
+        with self._lock:
+            self.armed = False
+            self._clear_presence_state()
+            logger.info("Security system disarmed")
 
     def is_armed(self):
+        with self._lock:
+            return self.armed
 
-        return self.armed
+    def is_person_present(self):
+        with self._lock:
+            return self.person_present
