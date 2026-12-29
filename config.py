@@ -59,6 +59,7 @@ CAMERAS = {
 # ==========================================
 
 MODEL_PATH = "models/yolo11n.pt"
+CONFIDENCE_THRESHOLD = 0.39
 
 ALERT_INTERVAL = 5
 ABSENCE_TIMEOUT = 30
@@ -80,9 +81,9 @@ SHOW_WINDOW = False
 SHOW_ROI = True
 
 MAIN_GATE_ROI = [
-    (10, 400),
-    (220, 170),
-    (550, 200),
-    (500, 550),
-    (10, 550)
+    (30, 300),   # Left-middle corner
+    (60, 225),   # Upper-left corner
+    (540, 254),  # Upper-right corner
+    (499, 565),  # Lower-right corner
+    (33, 560)    # Lower-left corner
 ]
