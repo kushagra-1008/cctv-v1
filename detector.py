@@ -5,7 +5,8 @@ import torch
 from config import (
     MODEL_PATH,
     SHOW_ROI,
-    MAIN_GATE_ROI
+    MAIN_GATE_ROI,
+    CONFIDENCE_THRESHOLD
 )
 
 
@@ -38,6 +39,7 @@ class PersonDetector:
         results = self.model(
             frame,
             classes=classes,
+            conf=CONFIDENCE_THRESHOLD,
             verbose=False
         )
 
