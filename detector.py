@@ -82,7 +82,7 @@ class PersonDetector:
                 (y1 + y2) // 2
             )
 
-            if SHOW_ROI:
+            if SHOW_ROI and show_roi:
 
                 inside = cv2.pointPolygonTest(
                     polygon,
