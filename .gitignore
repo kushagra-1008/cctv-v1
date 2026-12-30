@@ -15,6 +15,7 @@ env/
 .env
 .env.*
 !.env.example
+uv.lock
 
 # Runtime data
 logs/
