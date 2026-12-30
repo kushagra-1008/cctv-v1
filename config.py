@@ -78,7 +78,7 @@ SHOW_WINDOW = False
 # Main Gate ROI
 # ==========================================
 
-SHOW_ROI = True
+SHOW_ROI = False
 
 MAIN_GATE_ROI = [
     (30, 300),   # Left-middle corner

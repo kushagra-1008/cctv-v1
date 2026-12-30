@@ -77,16 +77,16 @@ class PersonDetector:
                 box.xyxy[0]
             )
 
-            bottom_center = (
+            box_center = (
                 (x1 + x2) // 2,
-                y2
+                (y1 + y2) // 2
             )
 
             if SHOW_ROI and show_roi:
 
                 inside = cv2.pointPolygonTest(
                     polygon,
-                    bottom_center,
+                    box_center,
                     False
                 )
 
@@ -110,7 +110,7 @@ class PersonDetector:
 
             cv2.circle(
                 annotated,
-                bottom_center,
+                box_center,
                 6,
                 (0, 0, 255),
                 -1
